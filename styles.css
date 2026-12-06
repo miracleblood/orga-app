@@ -683,3 +683,15 @@ textarea { resize: vertical; line-height: 1.5; }
 /* Theme-Auswahl in den Einstellungen */
 .theme-seg { width: 100%; margin: 4px 0 12px; }
 .theme-seg button { flex: 1; text-align: center; }
+
+/* ---------- Reel-Termine ---------- */
+.reel-ev { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; background: var(--tb); border-left: 3px solid var(--tc); }
+.reel-ev > span { font-size: 18px; }
+.reel-ev > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.reel-ev strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reel-ev small { color: var(--ink-2); font-size: 12.5px; }
+.reel-ev .i { color: var(--tc); flex: none; }
+.m-body > .reel-ev { margin: 0 0 14px; }
+.reel-ev-add { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 12px; }
+.row.wrap { flex-wrap: wrap; }
+.reel-due { font-size: 12px; color: var(--ink-2); display: inline-flex; gap: 4px; align-items: center; }

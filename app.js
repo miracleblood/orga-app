@@ -18,6 +18,7 @@ const TAGS = [
   { id: 'standort', name: 'Standortshooting',  emoji: '🏞️', c: '#2E8BC0', bg: '#EAF4FA' },
   { id: 'event',    name: 'Event',             emoji: '🎉', c: '#16948A', bg: '#E8F6F4' },
   { id: 'produkt',  name: 'Produkt',           emoji: '📦', c: '#7A746B', bg: '#F3F1EE' },
+  { id: 'reel',     name: 'Reel / Video',      emoji: '🎬', c: '#D2553F', bg: '#FCEFEC' },
 ];
 const DEFAULT_TAG = { id: '', name: 'Termin', emoji: '🗓️', c: '#6E6E73', bg: '#F2F2F4' };
 
@@ -36,6 +37,10 @@ const STAGES = [
   { id: 'veroeffentlichung', name: 'Veröffentlichung', emoji: '🚀', c: '#C0559A', bg: '#FAEEF6', dateKey: 'publishDate', dateLabel: 'Online am' },
   { id: 'done',              name: 'Online',           emoji: '✅', c: '#3F9A5A', bg: '#EDF7EF', dateKey: 'publishDate', dateLabel: 'Online seit' },
 ];
+
+const REEL_EV_STAGES = STAGES.slice(0, 3);
+const REEL_EV_TITLE = { aufnahme: 'Reel-Aufnahme', schnitt: 'Videoschnitt', veroeffentlichung: 'Veröffentlichung' };
+const reelEvents = (rid) => DB.events.filter((e) => e.reelId && e.reelId === rid).sort((a, b) => parse(a.start) - parse(b.start));
 
 const NOTE_CATS = [
   { id: 'shooting',  name: 'Shooting',        emoji: '📸' },
@@ -527,6 +532,8 @@ function reelVevents(r) {
   const plats = (r.platforms || []).map((p) => PLATFORMS[p]?.name).filter(Boolean).join(', ');
   const add = (key, emoji, label) => {
     if (!r[key]) return;
+    const st = STAGES.find((x) => x.dateKey === key)?.id;
+    if (DB.events.some((e) => e.reelId === r.id && e.reelStage === st && e.start.slice(0, 10) === r[key])) return;
     const d = parse(r[key]);
     const sum = `${emoji} ${label}: ${r.title}`;
     L.push('BEGIN:VEVENT', `UID:${r.id}-${key}@samwinkler-orga`, `DTSTAMP:${icsStamp()}`, `DTSTART;VALUE=DATE:${icsDate(d)}`, `DTEND;VALUE=DATE:${icsDate(addDays(d, 1))}`,
@@ -583,9 +590,10 @@ function markersForDay(d) {
     }
   }
   for (const r of DB.reels) {
-    if (r.recordDate === ds) out.push({ label: `Aufnahme: ${r.title}`, emoji: '🎬', t: STAGES[0], action: 'reel-open', id: r.id });
-    if (r.editDate === ds) out.push({ label: `Schnitt: ${r.title}`, emoji: '✂️', t: STAGES[1], action: 'reel-open', id: r.id });
-    if (r.publishDate === ds) out.push({ label: `Online: ${r.title}`, emoji: '🚀', t: STAGES[2], action: 'reel-open', id: r.id });
+    const covered = (st) => DB.events.some((e) => e.reelId === r.id && e.reelStage === st && e.start.slice(0, 10) === ds);
+    if (r.recordDate === ds && !covered('aufnahme')) out.push({ label: `Aufnahme: ${r.title}`, emoji: '🎬', t: STAGES[0], action: 'reel-open', id: r.id });
+    if (r.editDate === ds && !covered('schnitt')) out.push({ label: `Schnitt: ${r.title}`, emoji: '✂️', t: STAGES[1], action: 'reel-open', id: r.id });
+    if (r.publishDate === ds && !covered('veroeffentlichung')) out.push({ label: `Online: ${r.title}`, emoji: '🚀', t: STAGES[2], action: 'reel-open', id: r.id });
   }
   for (const f of DB.finance) {
     if (f.nextDue === ds) out.push({ label: f.name, emoji: FIN_KINDS[f.kind]?.emoji || '💳', t: { c: '#6E6E73', bg: '#F2F2F4' }, action: 'fin-edit', id: f.id });
@@ -901,6 +909,8 @@ function openEventDetail(id) {
         <h2>${t.emoji} ${esc(e.title)}</h2>
         ${e.client ? `<p class="muted">👤 ${esc(e.client)}</p>` : ''}
       </div>
+      ${(() => { const r = e.reelId && DB.reels.find((x) => x.id === e.reelId); if (!r) return ''; const st = STAGES.find((x) => x.id === e.reelStage) || STAGES[0];
+        return `<button type="button" class="reel-ev" data-action="reel-open" data-id="${r.id}" style="--tc:${st.c};--tb:${st.bg}"><span>🎬</span><div><strong>${esc(r.title)}</strong><small>Reel-Produktion · ${st.name}</small></div>${icon('right')}</button>`; })()}
       <div class="group">
         <div class="drow">${icon('calendar')}<div><strong>${dateLine}</strong><div class="muted">${rangeLabel(e)}${!e.allDay && durLabel(e) ? ' · ' + durLabel(e) : ''}</div></div></div>
         ${e.location ? `<div class="drow">${icon('pin')}<div><strong>${esc(e.location)}</strong>
@@ -947,14 +957,17 @@ function openEventForm(id, preset = {}) {
     tags: new Set(e?.tags || []),
     deadline: e?.deadline || '',
     correction: e?.correction || 1,
+    reelId: e ? (e.reelId || '') : (preset.reelId || ''),
+    reelStage: (e ? e.reelStage : preset.reelStage) || 'aufnahme',
   };
+  if (!e && preset.reelId) FORM.tags.add('reel');
   if (FORM.allDay) { FORM.start = FORM.start.slice(0, 10) + 'T10:00'; FORM.end = FORM.end.slice(0, 10) + 'T11:00'; }
   openModal(`
     <form data-form="event" autocomplete="off">
       <div class="m-head"><button type="button" class="link" data-action="close-modal">Abbrechen</button><h3>${e ? 'Termin bearbeiten' : 'Neuer Termin'}</h3><button type="submit" class="link strong">${e ? 'Fertig' : 'Hinzufügen'}</button></div>
       <div class="m-body">
         <div class="group">
-          <input class="field-lg" name="title" placeholder="Titel, z. B. Familienshooting Müller" value="${esc(e?.title || '')}">
+          <input class="field-lg" name="title" placeholder="Titel, z. B. Familienshooting Müller" value="${esc(e?.title || preset.title || '')}">
           <input class="field" name="client" placeholder="Kunde / Ansprechpartner (optional)" value="${esc(e?.client || '')}">
         </div>
         <div class="group-label">Markierungen</div>
@@ -963,6 +976,14 @@ function openEventForm(id, preset = {}) {
           <div class="group-title">🖥️ Bildbearbeitung</div>
           ${pickRow('deadline', 'Abgabe')}
           <div class="row"><span class="row-label">Korrekturschleife</span><div class="seg" data-seg="correction">${[1, 2].map((v) => `<button type="button" class="${FORM.correction === v ? 'on' : ''}" data-action="form-correction" data-val="${v}">${v}. Schleife</button>`).join('')}</div></div>
+        </div>
+        <div class="group reel-only ${FORM.tags.has('reel') ? '' : 'hidden'}">
+          <div class="group-title">🎬 Reel-Produktion</div>
+          <div class="row"><span class="row-label">Gehört zu</span>
+            <select class="field reel-sel" name="reelId"><option value="">Keine Produktion</option>
+              ${DB.reels.slice().sort((a, b) => (a.stage === 'done') - (b.stage === 'done') || String(a.title).localeCompare(b.title)).map((r) => `<option value="${r.id}" ${FORM.reelId === r.id ? 'selected' : ''}>${esc(r.title || 'Ohne Titel')}</option>`).join('')}
+            </select></div>
+          <div class="row wrap"><span class="row-label">Phase</span><div class="seg">${REEL_EV_STAGES.map((s) => `<button type="button" class="${FORM.reelStage === s.id ? 'on' : ''}" data-action="form-reel-stage" data-val="${s.id}">${s.emoji} ${s.name}</button>`).join('')}</div></div>
         </div>
         <div class="group">
           <label class="row"><span class="row-label">Ganztägig</span><input type="checkbox" class="switch" name="allDay" data-change="allday" ${FORM.allDay ? 'checked' : ''}></label>
@@ -1025,8 +1046,16 @@ function submitEvent(form) {
     desc: String(fd.get('desc') || '').trim(),
     deadline: FORM.tags.has('edit') ? FORM.deadline : '',
     correction: FORM.correction,
+    reelId: FORM.tags.has('reel') ? String(fd.get('reelId') || '') : '',
+    reelStage: FORM.tags.has('reel') && fd.get('reelId') ? FORM.reelStage : '',
     created: Date.now(),
   };
+  // Datum der Reel-Phase mit dem Termin abgleichen
+  const linkedReel = obj.reelId && DB.reels.find((r) => r.id === obj.reelId);
+  if (linkedReel) {
+    const dk = STAGES.find((x) => x.id === obj.reelStage)?.dateKey;
+    if (dk) linkedReel[dk] = start.slice(0, 10);
+  }
   const i = DB.events.findIndex((x) => x.id === obj.id);
   if (i >= 0) { obj.created = DB.events[i].created || obj.created; DB.events[i] = obj; } else DB.events.push(obj);
   save();
@@ -1099,6 +1128,7 @@ function reelCard(r, s) {
   return `<article class="reel" data-action="reel-open" data-id="${r.id}">
     <div class="reel-top"><strong>${esc(r.title || 'Ohne Titel')}</strong><span class="plats">${(r.platforms || []).map((p) => PLATFORMS[p]?.svg() || '').join('')}</span></div>
     ${r.topic ? `<p class="clamp2 muted">${esc(r.topic)}</p>` : ''}
+    ${(() => { const nx = reelEvents(r.id).find((e) => parse(e.end) >= new Date()); return nx ? `<span class="reel-due">📅 ${fmt(parse(nx.start), { weekday: 'short', day: 'numeric', month: 'short' })}${nx.allDay ? '' : ' · ' + fmtTime(parse(nx.start))} · ${esc(REEL_EV_TITLE[nx.reelStage] || 'Termin')}</span>` : ''; })()}
     <div class="reel-foot">${dateHtml}${next ? `<button type="button" class="btn sm ghost" data-action="reel-advance" data-id="${r.id}" title="Weiter zu ${next.name}">${next.emoji} ${next.name} ${icon('arrow')}</button>` : ''}</div>
   </article>`;
 }
@@ -1129,6 +1159,12 @@ function openReelForm(id, stage) {
           ${pickRow('editDate', '✂️ Schnitt bis')}
           ${pickRow('publishDate', '🚀 Veröffentlichung')}
         </div>
+        <div class="group">
+          <div class="group-title">📅 Termine im Kalender</div>
+          ${(r ? reelEvents(r.id) : []).map((e) => { const st = STAGES.find((x) => x.id === e.reelStage) || STAGES[0]; const s = parse(e.start);
+            return `<button type="button" class="reel-ev" data-action="open-event" data-id="${e.id}" style="--tc:${st.c};--tb:${st.bg}"><span>${st.emoji}</span><div><strong>${esc(e.title)}</strong><small>${fmt(s, { weekday: 'short', day: 'numeric', month: 'short' })} · ${rangeLabel(e)}${e.location ? ' · ' + esc(e.location) : ''}</small></div>${icon('right')}</button>`; }).join('') || '<p class="muted small">Noch keine Termine. Leg einen an, dann steht er mit Uhrzeit im Hauptkalender.</p>'}
+          <div class="reel-ev-add">${REEL_EV_STAGES.map((s) => `<button type="button" class="btn sm" data-action="reel-add-event" data-stage="${s.id}">${icon('plus')} ${s.emoji} ${s.name}</button>`).join('')}</div>
+        </div>
         <div class="group"><textarea name="notes" rows="4" placeholder="Skript, Shotlist, Musik, Caption, Hashtags …">${esc(r?.notes || '')}</textarea></div>
         ${r ? `<div class="btn-col">
           <button type="button" class="btn block" data-action="reel-export" data-id="${r.id}">${icon('phone')} Termine in iPhone-Kalender</button>
@@ -1141,6 +1177,11 @@ function openReelForm(id, stage) {
   if (!r) setTimeout(() => $('.modal [name="title"]')?.focus(), 250);
 }
 function submitReel(form) {
+  const { isNew } = persistReel(form);
+  save(); closeModal(); render();
+  toast(isNew ? 'Produktion angelegt' : 'Produktion gespeichert');
+}
+function persistReel(form) {
   const fd = new FormData(form);
   const obj = {
     id: FORM.id || uid(),
@@ -1153,8 +1194,8 @@ function submitReel(form) {
   };
   const i = DB.reels.findIndex((x) => x.id === obj.id);
   if (i >= 0) DB.reels[i] = obj; else DB.reels.push(obj);
-  save(); closeModal(); render();
-  toast(i >= 0 ? 'Produktion gespeichert' : 'Produktion angelegt');
+  FORM.id = obj.id;
+  return { obj, isNew: i < 0 };
 }
 
 /* =========================================================
@@ -1745,6 +1786,11 @@ const ACTIONS = {
     FORM.tags.has(t) ? FORM.tags.delete(t) : FORM.tags.add(t);
     el.classList.toggle('on', FORM.tags.has(t));
     $('.edit-only')?.classList.toggle('hidden', !FORM.tags.has('edit'));
+    $('.reel-only')?.classList.toggle('hidden', !FORM.tags.has('reel'));
+  },
+  'form-reel-stage': (el) => {
+    FORM.reelStage = el.dataset.val;
+    $$('[data-action="form-reel-stage"]').forEach((b) => b.classList.toggle('on', b === el));
   },
   'form-correction': (el) => {
     FORM.correction = Number(el.dataset.val);
@@ -1807,14 +1853,23 @@ const ACTIONS = {
     FORM.stage = el.dataset.stage;
     $$('[data-action="reel-stage"]').forEach((b) => b.classList.toggle('on', b === el));
   },
+  'reel-add-event': (el) => {
+    const { obj } = persistReel(el.closest('form'));
+    save(); render();
+    const st = STAGES.find((x) => x.id === el.dataset.stage);
+    const preset = { reelId: obj.id, reelStage: st.id, title: `${REEL_EV_TITLE[st.id]}: ${obj.title}` };
+    if (obj[st.dateKey]) preset.date = obj[st.dateKey];
+    openEventForm(null, preset);
+  },
   'reel-delete': (el) => {
-    if (!confirm('Produktion löschen?')) return;
+    if (!confirm('Produktion löschen? Verknüpfte Termine bleiben im Kalender.')) return;
+    DB.events.forEach((e) => { if (e.reelId === el.dataset.id) { e.reelId = ''; e.reelStage = ''; } });
     DB.reels = DB.reels.filter((x) => x.id !== el.dataset.id);
     save(); closeModal(); render(); toast('Produktion gelöscht');
   },
   'reel-export': (el) => {
     const r = DB.reels.find((x) => x.id === el.dataset.id);
-    const lines = reelVevents(r);
+    const lines = [...reelEvents(r.id).flatMap(eventVevents), ...reelVevents(r)];
     if (!lines.length) { toast('Erst ein Datum festlegen'); return; }
     downloadICS(`reel-${slug(r.title)}.ics`, buildICS(lines));
   },
