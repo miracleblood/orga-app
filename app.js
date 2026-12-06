@@ -278,6 +278,25 @@ let FORM = {};
 let PICK = {};
 let OPEN_PICK = null;
 
+/* ---------- Hell / Dunkel ---------- */
+const THEME_KEY = 'swf-orga-theme';
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+function themeSetting() { try { return localStorage.getItem(THEME_KEY) || 'system'; } catch (e) { return 'system'; } }
+function applyTheme() {
+  const t = themeSetting();
+  const dark = t === 'dark' || (t === 'system' && darkQuery.matches);
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#0E0E10' : '#ffffff');
+}
+function setTheme(t) {
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* ignore */ }
+  applyTheme();
+  $$('[data-action="set-theme"]').forEach((b) => b.classList.toggle('on', b.dataset.theme === t));
+}
+darkQuery.addEventListener?.('change', applyTheme);
+applyTheme();
+
 /* ---------- Toast ---------- */
 function toast(msg) {
   const t = document.createElement('div');
@@ -710,7 +729,7 @@ function viewHome() {
 }
 function ring(done, total, size) {
   const r = size / 2 - 5, c = 2 * Math.PI * r, p = total ? done / total : 0;
-  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#EEEEF0" stroke-width="6"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${p === 1 ? '#3F9A5A' : '#1D1D1F'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${size * 0.24}" font-weight="700" fill="#1D1D1F">${Math.round(p * 100)}%</text></svg>`;
+  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle class="ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#EEEEF0" stroke-width="6"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" style="stroke:${p === 1 ? 'var(--ok)' : 'var(--ink)'}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="${size * 0.24}" font-weight="700" style="fill:var(--ink)">${Math.round(p * 100)}%</text></svg>`;
 }
 
 /* =========================================================
@@ -1310,6 +1329,11 @@ function openSettings() {
   openModal(`
     <div class="m-head"><span></span><h3>Daten, Sync & Export</h3><button type="button" class="link strong" data-action="close-modal">Fertig</button></div>
     <div class="m-body">
+      <div class="group">
+        <div class="group-title">🌗 Darstellung</div>
+        <div class="seg theme-seg">${[['system', 'Automatisch'], ['light', '☀️ Hell'], ['dark', '🌙 Dunkel']].map(([k, n]) => `<button type="button" class="${themeSetting() === k ? 'on' : ''}" data-action="set-theme" data-theme="${k}">${n}</button>`).join('')}</div>
+        <p class="muted small" style="margin-top:0">„Automatisch“ folgt der Einstellung deines iPhones bzw. Computers.</p>
+      </div>
       ${syncSection()}
       <div class="group">
         <div class="group-title">📲 iPhone-Kalender</div>
@@ -1857,6 +1881,7 @@ const ACTIONS = {
     DB.finance = DB.finance.filter((x) => x.id !== el.dataset.id);
     save(); closeModal(); render();
   },
+  'set-theme': (el) => setTheme(el.dataset.theme),
   // Synchronisierung
   'sync-now': () => syncNow(),
   'sync-logout': () => {

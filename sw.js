@@ -1,5 +1,5 @@
 // Offline-Unterstützung: erst Netzwerk, sonst Cache
-const CACHE = 'swf-orga-v2';
+const CACHE = 'swf-orga-v3';
 const ASSETS = ['./', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-64.png'];
 
