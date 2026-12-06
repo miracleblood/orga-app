@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sam Winkler · Organisation</title>
+  <meta name="description" content="Termine, Packliste, Reels, Notizen und Finanzen für Sam Winkler Fotografie.">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Orga">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="icons/icon-192.png" alt="" class="brand-logo">
+        <div>
+          <div class="brand-name">Sam Winkler</div>
+          <div class="brand-sub">Fotografie · Organisation</div>
+        </div>
+      </div>
+      <div class="rainbow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <nav class="side-nav" id="sideNav"></nav>
+      <div class="side-foot">
+        <button class="side-link" data-action="settings" type="button">
+          <span class="ico" data-icon="sliders"></span><span>Daten, Sync &amp; Export</span>
+        </button>
+        <div class="sync-badge off" id="syncBadge" data-action="settings"></div>
+        <div class="side-today" id="sideToday"></div>
+      </div>
+    </aside>
+
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <nav class="tabbar" id="tabBar"></nav>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
