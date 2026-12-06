@@ -1,5 +1,7 @@
 # Sam Winkler · Organisations-App
 
+**👉 App öffnen: https://miracleblood.github.io/orga-app/**
+
 Web-App (PWA) für Termine, Packliste, Reels, Notizen und Finanzen. Läuft im Browser am Computer (volle Breite) und auf dem iPhone (als App auf dem Home-Bildschirm).
 
 ## Lokal starten
