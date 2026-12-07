@@ -19,6 +19,10 @@ const TAGS = [
   { id: 'event',    name: 'Event',             emoji: '🎉', c: '#16948A', bg: '#E8F6F4' },
   { id: 'produkt',  name: 'Produkt',           emoji: '📦', c: '#7A746B', bg: '#F3F1EE' },
   { id: 'reel',     name: 'Reel / Video',      emoji: '🎬', c: '#D2553F', bg: '#FCEFEC' },
+  { id: 'fotobuch', name: 'Fotobuch',          emoji: '📖', c: '#9A6B3C', bg: '#F7F0E8' },
+  { id: 'website',  name: 'Website',           emoji: '🌐', c: '#2A8C9E', bg: '#E7F5F7' },
+  { id: 'orga',     name: 'Organisatorisches', emoji: '🗂️', c: '#5E7389', bg: '#EEF2F6' },
+  { id: 'fahrt',    name: 'Mit Fahrt',         emoji: '🚗', c: '#6F7F2A', bg: '#F3F6E6' },
 ];
 const DEFAULT_TAG = { id: '', name: 'Termin', emoji: '🗓️', c: '#6E6E73', bg: '#F2F2F4' };
 
@@ -125,7 +129,8 @@ const dayDiff = (d) => Math.round((startOfDay(d) - startOfDay(new Date())) / 864
 const money = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 const isMobile = () => window.matchMedia('(max-width: 860px)').matches;
 const tagById = (id) => TAGS.find((t) => t.id === id);
-const mainTag = (e) => tagById((e.tags || [])[0]) || DEFAULT_TAG;
+// „Mit Fahrt“ ist ein Zusatz – Farbe kommt von der eigentlichen Art des Termins
+const mainTag = (e) => { const t = e.tags || []; return tagById(t.find((x) => x !== 'fahrt') || t[0]) || DEFAULT_TAG; };
 const tagVars = (t) => `--tc:${t.c};--tb:${t.bg}`;
 const mapsUrl = (q) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 const routeUrl = (q) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}`;
