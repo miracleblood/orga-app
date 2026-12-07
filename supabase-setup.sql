@@ -21,3 +21,8 @@ create policy "orga_insert_own" on public.orga_state
   for insert with check (auth.uid() = user_id);
 create policy "orga_update_own" on public.orga_state
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Wachhalter: harmlose Funktion, die GitHub alle 3 Tage aufruft (.github/workflows/keepalive.yml)
+create or replace function public.keepalive() returns integer language sql stable as $$ select 1 $$;
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon, authenticated;
