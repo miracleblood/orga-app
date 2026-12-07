@@ -1,9 +1,7 @@
-// Supabase-Verbindung für die Synchronisierung zwischen Computer und iPhone.
-// Trage hier die Werte aus Supabase ein (Project Settings → API), dann müssen sie
-// nicht auf jedem Gerät einzeln eingegeben werden.
-// Der "anon"/"publishable" Schlüssel ist öffentlich gedacht – geschützt werden die
-// Daten durch die Zugriffsregeln (RLS) aus supabase-setup.sql.
+// Zugangsdaten für die Synchronisierung (Supabase).
+// Nur die Project URL und der öffentliche „publishable“ Schlüssel gehören hierher –
+// niemals den geheimen service_role-/secret-Schlüssel eintragen!
 window.ORGA_CONFIG = {
-  supabaseUrl: '',  // z. B. 'https://abcdefgh.supabase.co'
-  supabaseKey: '',  // anon / publishable key
+  supabaseUrl: 'https://axvzufhxeybwzdckccrl.supabase.co',
+  supabaseKey: 'sb_publishable_RqXkMsAXBG0VXUd0nmQC-w_BVc0VWE6',
 };

@@ -9,6 +9,7 @@ create table if not exists public.orga_state (
 
 -- Jeder Benutzer darf nur seine eigene Zeile sehen und ändern
 alter table public.orga_state enable row level security;
+grant select, insert, update on public.orga_state to authenticated;
 
 drop policy if exists "orga_select_own" on public.orga_state;
 drop policy if exists "orga_insert_own" on public.orga_state;
